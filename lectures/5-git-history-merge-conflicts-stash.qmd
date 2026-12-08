@@ -948,7 +948,86 @@ and other people have it.
 Instead of removing the old commit,
 it makes a **new** commit that undoes it,
 so the history stays intact and everyone else stays in sync.
+
+Say the last commit, "update site", removed a student from the class list,
+and they have asked to be added back.
+`HEAD` means "the commit you are on",
+so `git revert HEAD` undoes the most recent commit
+(use a SHA from `git log --oneline` to undo an older one):
+
+```out
+$ git revert HEAD
+[main 915fd55] Revert "update site"
+ 7 files changed, 173 insertions(+), 134 deletions(-)
+ create mode 100644 docs/images/screenshots/student-photo.jpg
+ create mode 100644 images/screenshots/student-photo.jpg
+```
+
+Notice that you did not run `git add` or `git commit`.
+Telling Git which commit to undo is all the information it needs,
+so it stages and commits the undo for you.
+Git may open your editor first with the message `Revert "update site"`
+already written; save and close it to accept.
+The `create mode` lines are files the original commit deleted,
+now back in place.
+
+`git status` confirms there is nothing left to commit,
+only a new commit to push:
+
+```out
+$ git status
+On branch main
+Your branch is ahead of 'origin/main' by 1 commit.
+  (use "git push" to publish your local commits)
+
+nothing to commit, working tree clean
+```
+
+Because the history only moved forward,
+an ordinary `git push` is enough, no `--force` needed:
+
+```out
+$ git push origin main
+...
+   f2094d6..915fd55  main -> main
+```
+
 See [the official `git revert` documentation](https://git-scm.com/docs/git-revert).
+
+## `git revert` or `git restore`?
+
+Both can undo a mistake, but they work at different levels:
+**`git revert` works on a commit, `git restore` works on files.**
+
+| | `git revert <sha>` | `git restore --source <sha> <file>` |
+|---|---|---|
+| Undoes | everything in that commit, across every file it touched | only the files you name |
+| Commits for you? | yes, it makes the new commit itself | no, you `add` and `commit` it yourself |
+| Can you edit the result first? | no | yes, the restored file sits in your working area |
+| History shows | plainly that the commit was reverted | an ordinary commit with your message |
+
+In the example above,
+if "update site" *only* removed the student,
+`git revert HEAD` is the simplest fix.
+But a commit called "update site" probably changed other things too,
+and reverting it would undo those as well.
+In that case, bring back just the class list from the commit *before* it
+(`HEAD~1`),
+and keep everything else:
+
+```bash
+git restore --source HEAD~1 students.csv
+git commit -am "Re-add student to class list"
+git push origin main
+```
+
+This is also the one to use when you want to restore the file
+and then keep only part of it, such as the lines for that one student.
+
+:::{.callout-note}
+Older tutorials do the same thing with `git checkout HEAD~1 -- <file>`.
+`git restore` is the newer command for it.
+:::
 
 ## Syncing with a remote after resetting
 
